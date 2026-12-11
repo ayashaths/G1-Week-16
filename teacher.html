@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>ICT Teacher Dashboard – Microsoft Paint Practical</title>
+<script>
+/* ==========================================================================
+   ⚙️  CONFIGURATION — PASTE THE SAME GOOGLE APPS SCRIPT WEB APP URL HERE
+   (the one you pasted in index.html). It ends with /exec
+   ========================================================================== */
+window.DASHBOARD_CONFIG = {
+  APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycby75quJh66oqFpQvvpYdn4FWNLabfYKfUbZEDxoSNIEkNdP32Vnxvzqpuy53cgQ_Pe6/exec",
+  AUTO_REFRESH_SECONDS: 30
+};
+</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:#f4f6fb;color:#1f2937;font-size:14px;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+.hidden{display:none!important}
+/* login */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#312e81,#4338ca 50%,#0ea5e9)}
+.lcard{background:#fff;border-radius:18px;padding:34px 36px;width:min(400px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.lcard h1{font-size:20px;color:#312e81}
+.lcard p{color:#6b7280;margin:6px 0 20px}
+.lcard label{font-weight:600;font-size:13px;display:block;margin-bottom:6px}
+.lcard input{width:100%;padding:11px 12px;border:1px solid #d1d5db;border-radius:10px;font-size:15px}
+.lcard input:focus{outline:2px solid #6366f1;border-color:#6366f1}
+.btn{padding:9px 16px;border-radius:9px;border:1px solid #d1d5db;background:#fff;font-weight:600;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:#f3f4f6}
+.btn.pri{background:#4338ca;border-color:#4338ca;color:#fff}
+.btn.pri:hover{background:#3730a3}
+.btn:disabled{opacity:.6;cursor:wait}
+.lcard .btn{width:100%;justify-content:center;margin-top:16px;padding:12px}
+.msg{margin-top:12px;font-size:13px;font-weight:600;min-height:18px}
+.msg.err{color:#b91c1c}
+/* dashboard */
+header{background:#fff;border-bottom:1px solid #e5e7eb;padding:14px 26px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;color:#312e81;letter-spacing:.3px}
+header .sp{flex:1}
+.upd{font-size:12px;color:#6b7280}
+main{padding:22px 26px;max-width:1400px;margin:0 auto}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:20px}
+.card{background:#fff;border-radius:14px;padding:16px 18px;border:1px solid #e5e7eb;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card .k{font-size:12.5px;color:#6b7280;font-weight:600}
+.card .v{font-size:30px;font-weight:800;margin-top:4px;color:#111827}
+.card .s{font-size:12px;color:#9ca3af}
+.card.c1{border-top:4px solid #6366f1}.card.c2{border-top:4px solid #0ea5e9}.card.c3{border-top:4px solid #22c55e}.card.c4{border-top:4px solid #f59e0b}.card.c5{border-top:4px solid #a855f7}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.bar input,.bar select{padding:9px 12px;border:1px solid #d1d5db;border-radius:9px;font-size:13.5px;background:#fff}
+.bar input{width:260px}
+.tablewrap{background:#fff;border:1px solid #e5e7eb;border-radius:14px;overflow:auto}
+table{width:100%;border-collapse:collapse}
+th{background:#f9fafb;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:#6b7280;padding:11px 12px;border-bottom:1px solid #e5e7eb;white-space:nowrap}
+th.sortable{cursor:pointer}
+td{padding:10px 12px;border-bottom:1px solid #f1f2f4;vertical-align:middle}
+tr:hover td{background:#fafbff}
+.thumb{width:64px;height:40px;object-fit:cover;border:1px solid #e5e7eb;border-radius:5px;background:#f3f4f6;display:block}
+.mk{font-weight:700}
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.pill.ok{background:#dcfce7;color:#166534}.pill.no{background:#fee2e2;color:#991b1b}.pill.adj{background:#f3e8ff;color:#6b21a8}
+.tot{font-weight:800;color:#3730a3}
+.empty{padding:50px;text-align:center;color:#6b7280}
+.err-banner{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:12px 14px;border-radius:10px;margin-bottom:14px;font-weight:600}
+/* modal */
+.mback{position:fixed;inset:0;background:rgba(17,24,39,.55);z-index:20;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 14px}
+.modal{background:#fff;border-radius:16px;width:min(1050px,100%);box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.mhead{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid #e5e7eb}
+.mhead h2{font-size:19px;flex:1}
+.mbody{padding:18px 22px;display:grid;grid-template-columns:320px 1fr;gap:22px}
+.info td{padding:6px 4px;border-bottom:1px solid #f3f4f6;font-size:13.5px}
+.info td:first-child{color:#6b7280;width:46%}
+.draws{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.draw{border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;background:#fafafa}
+.draw .dh{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;font-size:12.5px;font-weight:700;background:#f9fafb;border-bottom:1px solid #e5e7eb}
+.draw .dh a{font-weight:600;color:#4338ca;text-decoration:none}
+.draw img{width:100%;display:block;cursor:zoom-in;background:#fff;min-height:120px}
+.draw .ph{height:150px;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:13px}
+.adjust{margin-top:14px;background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:12px 14px}
+.adjust h3{font-size:14px;color:#6b21a8;margin-bottom:8px}
+.adjust .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0;font-size:13px}
+.adjust input{width:64px;padding:5px 8px;border:1px solid #d8b4fe;border-radius:7px;font-size:14px;text-align:center}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:40;display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+.lightbox img{max-width:94vw;max-height:92vh;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+@media (max-width:1000px){.cards{grid-template-columns:repeat(2,1fr)}.mbody{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- ============ TEACHER LOGIN ============ -->
+<section id="login">
+  <form class="lcard" id="loginForm" autocomplete="off">
+    <div style="font-size:34px">🔒</div>
+    <h1>Teacher Login</h1>
+    <p>ICT Teacher Dashboard – Microsoft Paint Practical</p>
+    <label for="pw">Teacher password</label>
+    <input type="password" id="pw" autocomplete="current-password" required>
+    <button class="btn pri" type="submit" id="loginBtn">Log in</button>
+    <div class="msg" id="loginMsg"></div>
+  </form>
+</section>
+
+<!-- ============ DASHBOARD ============ -->
+<section id="dash" class="hidden">
+  <header>
+    <h1>ICT TEACHER DASHBOARD – MICROSOFT PAINT PRACTICAL</h1>
+    <div class="sp"></div>
+    <span class="upd" id="updated"></span>
+    <button class="btn" id="refreshBtn">⟳ Refresh</button>
+    <button class="btn" id="logoutBtn">Log out</button>
+  </header>
+  <main>
+    <div id="errBanner" class="err-banner hidden"></div>
+    <div class="cards">
+      <div class="card c1"><div class="k">Total Students</div><div class="v" id="cStudents">–</div><div class="s">different names</div></div>
+      <div class="card c2"><div class="k">Submitted Assessments</div><div class="v" id="cSubmitted">–</div><div class="s">rows in Google Sheets</div></div>
+      <div class="card c3"><div class="k">Completed Assessments</div><div class="v" id="cCompleted">–</div><div class="s">all 3 tasks done</div></div>
+      <div class="card c4"><div class="k">Incomplete Assessments</div><div class="v" id="cIncomplete">–</div><div class="s">one or more tasks missing</div></div>
+      <div class="card c5"><div class="k">Average Marks</div><div class="v" id="cAvg">–</div><div class="s" id="cAvgSub">out of 30</div></div>
+    </div>
+    <div class="bar">
+      <input id="q" type="search" placeholder="🔍 Search by student name…">
+      <select id="fStatus"><option value="all">All submissions</option><option value="Completed">Completed only</option><option value="Incomplete">Incomplete only</option></select>
+      <select id="sortBy">
+        <option value="date-desc">Newest first</option><option value="date-asc">Oldest first</option>
+        <option value="marks-desc">Marks: high → low</option><option value="marks-asc">Marks: low → high</option>
+        <option value="name-asc">Name: A → Z</option>
+      </select>
+      <span class="sp" style="flex:1"></span>
+      <button class="btn" id="csvBtn">⬇ Export CSV</button>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Drawing</th><th class="sortable" data-sort="name">Student Name</th><th class="sortable" data-sort="date">Submitted</th><th>Task 1</th><th>Task 2</th><th>Task 3</th><th class="sortable" data-sort="marks">Total Marks</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="tbody"><tr><td colspan="9" class="empty">Loading results from Google Sheets…</td></tr></tbody>
+      </table>
+    </div>
+  </main>
+</section>
+
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const CFG=window.DASHBOARD_CONFIG||{};
+const URL_=(CFG.APPS_SCRIPT_URL||"").trim();
+const URL_OK=/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(URL_);
+const TK="paintDashToken";
+let rows=[],timer=null,loading=false,thumbCache={};
+
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=iso=>{if(!iso)return"";const d=new Date(iso);return isNaN(d)?esc(iso):d.toLocaleDateString(undefined,{day:"2-digit",month:"short",year:"numeric"})+" "+d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});};
+const dur=(a,b)=>{const ms=new Date(b)-new Date(a);if(!(ms>=0))return"";const s=Math.round(ms/1000);return Math.floor(s/60)+" min "+(s%60)+" s";};
+
+async function api(body){
+  if(!URL_OK)throw new Error("Dashboard not configured: paste your Apps Script Web App URL in the CONFIGURATION section at the top of teacher.html.");
+  let res;
+  try{ res=await fetch(URL_,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)}); }
+  catch(e){ throw new Error(navigator.onLine?"Could not reach Google Apps Script. Check the Web App URL and that it is deployed with access “Anyone”.":"No internet connection."); }
+  let j; try{ j=await res.json(); }catch(e){ throw new Error("Unexpected reply from Apps Script. Re-deploy the Web App and check the URL ends with /exec."); }
+  if(!j.ok){ const err=new Error(j.error||"Request failed."); err.auth=!!j.authError; throw err; }
+  return j;
+}
+
+/* ---------- login ---------- */
+$("#loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();const b=$("#loginBtn"),m=$("#loginMsg");m.className="msg";m.textContent="";
+  b.disabled=true;b.textContent="Checking…";
+  try{ const j=await api({action:"login",password:$("#pw").value}); sessionStorage.setItem(TK,j.token); $("#pw").value=""; enterDash(); }
+  catch(err){ m.className="msg err";m.textContent=err.message; }
+  finally{ b.disabled=false;b.textContent="Log in"; }
+});
+function enterDash(){ $("#login").classList.add("hidden");$("#dash").classList.remove("hidden");load(); clearInterval(timer); timer=setInterval(()=>{ if(!document.hidden&&!$(".mback"))load(true); },Math.max(10,CFG.AUTO_REFRESH_SECONDS||30)*1000); }
+function logout(msg){ const t=sessionStorage.getItem(TK); if(t)api({action:"logout",token:t}).catch(()=>{}); sessionStorage.removeItem(TK); clearInterval(timer); rows=[]; thumbCache={}; $("#tbody").innerHTML=""; $("#dash").classList.add("hidden");$("#login").classList.remove("hidden"); $(".mback")?.remove(); if(msg){$("#loginMsg").className="msg err";$("#loginMsg").textContent=msg;} }
+$("#logoutBtn").onclick=()=>logout();
+if(!URL_OK){ $("#loginMsg").className="msg err"; $("#loginMsg").textContent="Setup needed: paste your Apps Script Web App URL in the CONFIGURATION section of teacher.html."; }
+if(sessionStorage.getItem(TK)) enterDash();
+
+/* ---------- data ---------- */
+async function load(quiet){
+  if(loading)return; loading=true; const rb=$("#refreshBtn"); rb.disabled=true; rb.textContent="⟳ Loading…";
+  try{
+    const j=await api({action:"results",token:sessionStorage.getItem(TK)});
+    rows=j.rows||[]; $("#errBanner").classList.add("hidden");
+    $("#updated").textContent="Last updated "+new Date().toLocaleTimeString();
+    render();
+  }catch(err){
+    if(err.auth){logout(err.message);return;}
+    $("#errBanner").textContent="⚠️ "+err.message;$("#errBanner").classList.remove("hidden");
+    if(!rows.length)$("#tbody").innerHTML=`<tr><td colspan="9" class="empty">Could not load results.</td></tr>`;
+  }finally{ loading=false; rb.disabled=false; rb.textContent="⟳ Refresh"; }
+}
+$("#refreshBtn").onclick=()=>load();
+
+function filtered(){
+  const q=$("#q").value.trim().toLowerCase(),f=$("#fStatus").value,s=$("#sortBy").value;
+  let r=rows.filter(x=>(!q||x.name.toLowerCase().includes(q))&&(f==="all"||x.status===f));
+  const by={ "date-desc":(a,b)=>new Date(b.submitted)-new Date(a.submitted),"date-asc":(a,b)=>new Date(a.submitted)-new Date(b.submitted),
+    "marks-desc":(a,b)=>b.total-a.total||a.name.localeCompare(b.name),"marks-asc":(a,b)=>a.total-b.total||a.name.localeCompare(b.name),"name-asc":(a,b)=>a.name.localeCompare(b.name)}[s];
+  return r.sort(by);
+}
+["q","fStatus","sortBy"].forEach(id=>$("#"+id).addEventListener("input",render));
+document.querySelectorAll("th.sortable").forEach(th=>th.onclick=()=>{const k=th.dataset.sort,sel=$("#sortBy");
+  const pairs={name:["name-asc","name-asc"],date:["date-desc","date-asc"],marks:["marks-desc","marks-asc"]}[k];
+  sel.value=sel.value===pairs[0]?pairs[1]:pairs[0];render();});
+
+function render(){
+  const all=rows;
+  const names=new Set(all.map(r=>r.name.trim().toLowerCase()));
+  const comp=all.filter(r=>r.status==="Completed").length;
+  $("#cStudents").textContent=names.size;$("#cSubmitted").textContent=all.length;$("#cCompleted").textContent=comp;$("#cIncomplete").textContent=all.length-comp;
+  if(all.length){const tot=all.map(r=>r.total);$("#cAvg").textContent=(tot.reduce((a,b)=>a+b,0)/all.length).toFixed(1);$("#cAvgSub").textContent=`out of 30 · high ${Math.max(...tot)} · low ${Math.min(...tot)}`;}
+  else{$("#cAvg").textContent="0";$("#cAvgSub").textContent="out of 30";}
+  const list=filtered();
+  if(!all.length){$("#tbody").innerHTML=`<tr><td colspan="9" class="empty">No submissions yet. Results appear here automatically when students click <b>SUBMIT MY RESULTS</b>.</td></tr>`;return;}
+  if(!list.length){$("#tbody").innerHTML=`<tr><td colspan="9" class="empty">No students match your search or filter.</td></tr>`;return;}
+  const st=s=>s==="Completed"?`<span class="pill ok">✓</span>`:`<span class="pill no">✗</span>`;
+  $("#tbody").innerHTML=list.map(r=>`<tr>
+    <td>${thumbCache[r.id]?`<img class="thumb" src="${thumbCache[r.id]}" alt="">`:`<div class="thumb"></div>`}</td>
+    <td><b>${esc(r.name)}</b></td><td>${fmt(r.submitted)}</td>
+    <td>${st(r.t1Status)} <span class="mk">${r.t1}/10</span></td>
+    <td>${st(r.t2Status)} <span class="mk">${r.t2}/10</span></td>
+    <td>${st(r.t3Status)} <span class="mk">${r.t3}/10</span>${r.adjusted.startsWith("Yes")?` <span class="pill adj" title="${esc(r.adjusted)}">adjusted</span>`:""}</td>
+    <td class="tot">${r.total} / ${r.max}</td>
+    <td>${r.status==="Completed"?`<span class="pill ok">Completed</span>`:`<span class="pill no">Incomplete</span>`}</td>
+    <td><button class="btn pri" data-view="${esc(r.id)}">VIEW</button></td></tr>`).join("");
+  document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>openReport(b.dataset.view));
+}
+
+/* ---------- individual report ---------- */
+async function openReport(id){
+  const r=rows.find(x=>x.id===id);if(!r)return;
+  const b=r.t3Breakdown||{};
+  const back=document.createElement("div");back.className="mback";
+  back.innerHTML=`<div class="modal" role="dialog">
+   <div class="mhead"><h2>📄 ${esc(r.name)}</h2><span class="pill ${r.status==="Completed"?"ok":"no"}">${esc(r.status)}</span><button class="btn" id="closeM">✕ Close</button></div>
+   <div class="mbody">
+    <div>
+      <table class="info" style="width:100%">
+       <tr><td>Student name</td><td><b>${esc(r.name)}</b></td></tr>
+       <tr><td>Submission ID</td><td>${esc(r.id)}</td></tr>
+       <tr><td>Starting time</td><td>${fmt(r.start)}</td></tr>
+       <tr><td>Submission time</td><td>${fmt(r.submitted)}</td></tr>
+       <tr><td>Time taken</td><td>${dur(r.start,r.submitted)}</td></tr>
+       <tr><td>Paint opened via</td><td>${esc(r.openedVia||"–")}</td></tr>
+       <tr><td>Task 1 – Black Rectangle</td><td>${esc(r.t1Status)} · <b>${r.t1}/10</b></td></tr>
+       <tr><td>Task 2 – Red Rectangle</td><td>${esc(r.t2Status)} · <b>${r.t2}/10</b></td></tr>
+       <tr><td>Task 3 – Robot Face</td><td>${esc(r.t3Status)} · <b id="mT3">${r.t3}/10</b></td></tr>
+       <tr><td>Attempts (T1/T2/T3)</td><td>${esc(r.attempts||"–")}</td></tr>
+       <tr><td>Total marks</td><td><b id="mTot" style="font-size:17px;color:#3730a3">${r.total} / ${r.max}</b></td></tr>
+      </table>
+      <div class="adjust">
+       <h3>✏️ Review Task 3 marks</h3>
+       <div class="row"><span>Robot head & structure</span><span><input type="number" id="aHead" min="0" max="3" value="${b.head}"> / 3</span></div>
+       <div class="row"><span>Eyes & facial features</span><span><input type="number" id="aEyes" min="0" max="3" value="${b.eyes}"> / 3</span></div>
+       <div class="row"><span>Nose & mouth</span><span><input type="number" id="aNM" min="0" max="2" value="${b.noseMouth}"> / 2</span></div>
+       <div class="row"><span>Colors & creativity</span><span><input type="number" id="aCre" min="0" max="2" value="${b.creativity}"> / 2</span></div>
+       <button class="btn pri" id="saveAdj" style="margin-top:8px;width:100%;justify-content:center">Save Task 3 marks</button>
+       <div class="msg" id="adjMsg"></div>
+       <div class="upd">${r.adjusted.startsWith("Yes")?"Last adjusted: "+esc(r.adjusted.replace(/^Yes – /,"")):"Marks were given automatically."}</div>
+      </div>
+    </div>
+    <div class="draws" id="draws">
+      ${[["task1","Task 1 drawing"],["task2","Task 2 drawing"],["task3","Task 3 drawing (Robot Face)"],["final","Final drawing"]].map(([k,l])=>`<div class="draw"><div class="dh">${l}${r.links[k]?`<a href="${esc(r.links[k])}" target="_blank" rel="noopener">Open in Drive ↗</a>`:""}</div><div class="ph" data-k="${k}">${r.links[k]?"Loading drawing…":"No drawing saved"}</div></div>`).join("")}
+    </div>
+   </div></div>`;
+  document.body.appendChild(back);
+  const close=()=>back.remove();
+  $("#closeM",back).onclick=close; back.addEventListener("mousedown",e=>{if(e.target===back)close();});
+  document.addEventListener("keydown",function k(e){if(e.key==="Escape"){close();document.removeEventListener("keydown",k);}});
+  $("#saveAdj",back).onclick=async()=>{
+    const v={head:+$("#aHead",back).value,eyes:+$("#aEyes",back).value,noseMouth:+$("#aNM",back).value,creativity:+$("#aCre",back).value};
+    const lim={head:3,eyes:3,noseMouth:2,creativity:2};
+    for(const k in v){if(!Number.isInteger(v[k])||v[k]<0||v[k]>lim[k]){$("#adjMsg",back).className="msg err";$("#adjMsg",back).textContent="Each mark must be a whole number within its maximum.";return;}}
+    const btn=$("#saveAdj",back);btn.disabled=true;btn.textContent="Saving…";
+    try{const j=await api({action:"updateTask3",token:sessionStorage.getItem(TK),id,...v});
+      Object.assign(r,{t3:j.t3,total:j.total,t3Breakdown:j.breakdown,adjusted:"Yes – just now"});
+      $("#mT3",back).textContent=j.t3+"/10";$("#mTot",back).textContent=j.total+" / "+r.max;
+      $("#adjMsg",back).className="msg";$("#adjMsg",back).style.color="#15803d";$("#adjMsg",back).textContent="✓ Saved to Google Sheets.";render();}
+    catch(err){ if(err.auth){logout(err.message);return;} $("#adjMsg",back).className="msg err";$("#adjMsg",back).textContent=err.message; }
+    finally{btn.disabled=false;btn.textContent="Save Task 3 marks";}
+  };
+  try{
+    const j=await api({action:"drawings",token:sessionStorage.getItem(TK),id});
+    Object.entries(j.drawings||{}).forEach(([k,v])=>{
+      const ph=back.querySelector(`.ph[data-k="${k}"]`);if(!ph)return;
+      if(v&&v.data){const img=new Image();img.src=v.data;img.alt=k;img.onclick=()=>{const lb=document.createElement("div");lb.className="lightbox";lb.innerHTML=`<img src="${v.data}" alt="">`;lb.onclick=()=>lb.remove();document.body.appendChild(lb);};ph.replaceWith(img);
+        if(k==="final"){thumbCache[id]=v.data;}}
+      else ph.textContent=v&&v.error?v.error:"No drawing saved";
+    });
+    render();
+  }catch(err){ if(err.auth){logout(err.message);return;} back.querySelectorAll(".ph").forEach(p=>p.textContent="Could not load drawing: "+err.message); }
+}
+
+/* ---------- CSV export ---------- */
+$("#csvBtn").onclick=()=>{
+  const list=filtered();
+  if(!list.length){alert("There are no results to export.");return;}
+  const head=["Submission ID","Student Name","Start Time","Submission Time","Task 1 Status","Task 2 Status","Task 3 Status","Task 1 Marks","Task 2 Marks","Task 3 Marks","Total Marks","Maximum Marks","Completion Status","Teacher Adjusted","Final Drawing Link","Task 1 Drawing Link","Task 2 Drawing Link","Task 3 Drawing Link"];
+  const q=v=>{let s=String(v==null?"":v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+  const lines=[head.map(q).join(",")].concat(list.map(r=>[r.id,r.name,fmt(r.start),fmt(r.submitted),r.t1Status,r.t2Status,r.t3Status,r.t1,r.t2,r.t3,r.total,r.max,r.status,r.adjusted,r.links.final,r.links.task1,r.links.task2,r.links.task3].map(q).join(",")));
+  const blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Paint_Practical_Results_"+new Date().toISOString().slice(0,10)+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+</script>
+</body>
+</html>
